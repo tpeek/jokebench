@@ -75,15 +75,16 @@ export function readPicks(text: string, size: number): (1 | 2)[] | null {
   try { picks = JSON.parse(text.slice(text.lastIndexOf("{"), text.lastIndexOf("}") + 1)).funnier; } catch { return null; }
   return Array.isArray(picks) && picks.length === size && picks.every((n) => n === 1 || n === 2) ? (picks as (1 | 2)[]) : null;
 }
-/** Asks a model on the owner's ChatGPT plan. */
-export function askCodex(model: string, prompt: string): Promise<string> {
+const DUEL_SCHEMA = { type: "object", properties: { funnier: { type: "array", items: { type: "integer", enum: [1, 2] } } }, required: ["funnier"], additionalProperties: false };
+/** Asks a model on the owner's ChatGPT plan: which jokes are funnier, unless given another task. */
+export function askCodex(model: string, prompt: string, task: { name: string; system: string; schema: object } = { name: "pairs", system: DUEL_SYSTEM, schema: DUEL_SCHEMA }): Promise<string> {
   return new Promise((resolve, reject) => {
     const cwd = fromRoot("data/local/codex");
     mkdirSync(cwd, { recursive: true });
-    writeFileSync(`${cwd}/pairs.json`, JSON.stringify({ type: "object", properties: { funnier: { type: "array", items: { type: "integer", enum: [1, 2] } } }, required: ["funnier"], additionalProperties: false }));
+    writeFileSync(`${cwd}/${task.name}.json`, JSON.stringify(task.schema));
     // It needs none of this project's keys.
     const { TYPESAFE_API_KEY: _, OPENROUTER_API_KEY: __, ...env } = process.env;
-    const child = spawn("codex", ["exec", "-m", model, "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--output-schema", "pairs.json", "--json", "-c", "model_reasoning_effort=low", "-"], { cwd, env, stdio: "pipe", timeout: 180_000 });
+    const child = spawn("codex", ["exec", "-m", model, "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--output-schema", `${task.name}.json`, "--json", "-c", "model_reasoning_effort=low", "-"], { cwd, env, stdio: "pipe", timeout: 180_000 });
     let out = "", problem = "";
     child.stdout.on("data", (chunk) => (out += chunk));
     child.stderr.on("data", (chunk) => (problem += chunk));
@@ -92,7 +93,7 @@ export function askCodex(model: string, prompt: string): Promise<string> {
       try { resolve(out.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l)).findLast((e) => e.item?.type === "agent_message").item.text); }
       catch { reject(new Error(/"message":"([^"]+)"/.exec(out)?.[1] ?? (problem.slice(-300) || "no answer"))); }
     });
-    child.stdin.end(`${DUEL_SYSTEM}\nDo not use any tools.\n\n${prompt}`);
+    child.stdin.end(`${task.system}\nDo not use any tools.\n\n${prompt}`);
   });
 }
 

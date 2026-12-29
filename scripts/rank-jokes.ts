@@ -5,7 +5,7 @@
 // Usage: npx tsx scripts/rank-jokes.ts [--shortlist 3000] [--max-pairs N] [--at-once 1] [--list data/local/top-jokes.md]
 // --below N gives only the jokes below Jev's top N their first comparisons, then stops: for a second computer, while another
 // run works on the top N. Give it its own --list, and run once more without --below afterwards to bring the two together.
-// --list-only compares nothing new: it rewrites the list, and saves the best 500 ids beside it (.json) for the website.
+// --list-only compares nothing new: it rewrites the list, and saves the best 500 ids (--keep N for more) beside it (.json) for the website.
 // Paid, on OpenRouter: npx tsx --env-file=.env.local scripts/rank-jokes.ts --cloud io-net --usd 1 --at-once 32 ...
 // --usd covers everything these cloud runs have ever spent. Run check-cloud-gemma.ts on a host before using it here.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import { CloudGemma, OverCap } from "./cloud-gemma.ts";
 
 const { values } = parseArgs({ options: {
   shortlist: { type: "string", default: "3000" }, "max-pairs": { type: "string", default: "1000000" }, "at-once": { type: "string", default: "1" },
-  "list-only": { type: "boolean" }, below: { type: "string" }, cloud: { type: "string" }, usd: { type: "string" },
+  "list-only": { type: "boolean" }, keep: { type: "string", default: "500" }, below: { type: "string" }, cloud: { type: "string" }, usd: { type: "string" },
   list: { type: "string", default: "data/local/top-jokes.md" }, database: { type: "string", default: "data/local/bulk.sqlite" }, ratings: { type: "string", default: "data/local/ratings.sqlite" },
 } });
 const [size, maxPairs, atOnce] = [Number(values.shortlist), Number(values["max-pairs"]), Number(values["at-once"])];
@@ -106,7 +106,7 @@ function writeList() {
   const file = fromRoot(values.list);
   writeFileSync(`${file}.new`, text);
   renameSync(`${file}.new`, file);
-  writeFileSync(file.replace(/(\.md)?$/, ".json"), JSON.stringify(best.slice(0, 500).map((j) => j.id)));
+  writeFileSync(file.replace(/(\.md)?$/, ".json"), JSON.stringify(best.slice(0, Number(values.keep)).map((j) => j.id)));
 }
 
 // ---- Comparing ----

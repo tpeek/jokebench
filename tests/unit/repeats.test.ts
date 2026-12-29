@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RepeatFinder, secondColumn, tellingWords } from "../../apps/generator/src/repeats.ts";
+import { leaveOut, RepeatFinder, secondColumn, tellingWords } from "../../apps/generator/src/repeats.ts";
 
 describe("finding repeated jokes", () => {
   const ordinary = ["The cat sat on the sofa all day.", "My dog ate the sofa and the homework.", "The cat and the dog share one sofa.", "A teacher lost the homework on a bus."];
@@ -24,6 +24,12 @@ describe("finding repeated jokes", () => {
     const existing = [{ key: "far", text: "The golfer wore pants to case the hole and the bank and the museum." }, { key: "same", text: golfer }, { key: "near", text: `${golfer} Ha ha, really.` }];
     expect(f.search(existing, { keep: 2, least: 0.1 }).map((m) => m.key)).toEqual(["same", "near"]);
     expect(f.search(existing, { keep: 2, least: 0.1, allowed: (_, key) => key !== "same" }).map((m) => m.key)).toEqual(["near", "far"]);
+  });
+  it("leaves out known jokes and every weaker telling, even of one already left out", () => {
+    const repeats = [{ joke: "c", other: "b" }, { joke: "e", other: "d" }, { joke: "f", other: "e" }, { joke: "a", other: "f" }];
+    expect([...leaveOut(["a", "b", "c", "d", "e", "f"], new Map([["b", "old one"]]), repeats)]).toEqual([
+      ["b", { known: true, other: "old one" }], ["c", { known: true, other: "old one" }], ["e", { known: false, other: "d" }], ["f", { known: false, other: "e" }],
+    ]);
   });
   it("reads the list of known jokes", () => {
     expect([...secondColumn('"ID","Joke"\n1,"She said ""hi"", twice."\r\n2,Plain one\n')]).toEqual(['She said "hi", twice.', "Plain one"]);

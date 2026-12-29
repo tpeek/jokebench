@@ -66,6 +66,21 @@ export class RepeatFinder {
   }
 }
 
+/**
+ * Goes down a ranking, best first, and says which jokes to leave out: the known ones, and any that repeats a better joke, whether
+ * that one was kept or left out itself. `known` gives the existing joke each one retells, `repeats` pairs a joke with better ones.
+ */
+export function leaveOut(ranked: string[], known: Map<string, string>, repeats: { joke: string; other: string }[]): Map<string, { known: boolean; other: string }> {
+  const out = new Map<string, { known: boolean; other: string }>(), place = new Map(ranked.map((key, i) => [key, i]));
+  for (const key of ranked) {
+    const better = repeats.filter((r) => r.joke === key && (place.get(r.other) ?? Infinity) < place.get(key)!).map((r) => r.other);
+    const retold = known.get(key) ?? better.map((b) => out.get(b)).find((o) => o?.known)?.other;
+    if (retold !== undefined) out.set(key, { known: true, other: retold });
+    else if (better.length) out.set(key, { known: false, other: better[0]! });
+  }
+  return out;
+}
+
 /** The second column of a two-column CSV whose rows are one line each, without its header. */
 export function* secondColumn(csv: string): Generator<string> {
   for (const line of csv.split(/\r?\n/).slice(1)) {

@@ -243,5 +243,5 @@ if (batch.done.includes("add") && !batch.done.includes("ratings")) {
   db.close();
   batch.done.push("ratings");
   note();
-  console.log("To rank them against the current best: npx tsx scripts/rank-jokes.ts --shortlist 8500. To update the website's files: npm run site:million");
+  console.log("To rank them against the current best: npx tsx scripts/rank-jokes.ts --shortlist 8500 --keep 1000 --list data/local/best-candidates.md, then npx tsx --env-file=.env.local scripts/check-best.ts. To update the website's files: npm run site:million");
 }
