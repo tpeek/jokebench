@@ -5,7 +5,7 @@ import { api } from "./api.ts";
 const count = (n: number) => n.toLocaleString();
 const list = new Intl.ListFormat("en");
 
-const QUESTION = "Which AI writes the best jokes?";
+const QUESTION = "Which AI writes the best original jokes?";
 
 export default function Bench() {
   const [bench, setBench] = useState<JokeBench | null>(null);

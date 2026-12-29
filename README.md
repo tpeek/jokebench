@@ -1,4 +1,4 @@
-# JokeBench
+# AI Jokes
 
 Ranks AI models by how funny their jokes are, and publishes over a million family-friendly jokes
 written by AI. This is the website and the machinery that writes the jokes, throws out the bad and repeated ones, and publishes the rest without anyone watching.

@@ -101,9 +101,9 @@ test("a public address shows every page, and the rankings for an unknown one", a
   });
   for (const path of ["/", "/nothing-here"]) {
     await page.goto(`http://jokes.test${path}`);
-    await expect(page.getByRole("heading", { name: "Which AI writes the best jokes? V1" })).toBeVisible();
-    await expect(page).toHaveTitle("JokeBench");
-    await expect(page.getByRole("banner").getByRole("link")).toHaveText(["JokeBench", "Rankings", "Jokes", "Statistics"]);
+    await expect(page.getByRole("heading", { name: "Which AI writes the best original jokes? V1" })).toBeVisible();
+    await expect(page).toHaveTitle("AI Jokes");
+    await expect(page.getByRole("banner").getByRole("link")).toHaveText(["AI Jokes", "Rankings", "Jokes", "Statistics"]);
   }
   await page.getByRole("link", { name: "Statistics" }).click();
   await expect(page.locator(".hero-figure strong")).toHaveText("4");
@@ -117,7 +117,7 @@ test("a public address shows every page, and the rankings for an unknown one", a
 test("statistics page loads, also as a direct link", async ({ page }) => {
   await page.goto("/stats");
   await expect(page.getByRole("heading", { name: "Statistics" })).toBeVisible();
-  await expect(page).toHaveTitle("Statistics | JokeBench");
+  await expect(page).toHaveTitle("Statistics | AI Jokes");
   await expect(page.locator(".hero-figure strong")).toHaveText("4");
   await expect(page.getByRole("rowheader", { name: "4 other models" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Average rating by writer" })).toContainText("2.25");
@@ -149,11 +149,11 @@ test("the home page ranks the models and opens a model's jokes", async ({ page, 
   await expect(page.getByRole("rowheader", { name: /Gamma 3/ })).toBeVisible();
   await page.getByRole("link", { name: "Jokes", exact: true }).click();
   await expect(page).toHaveURL(/\/jokes$/);
-  await expect(page).toHaveTitle("Jokes | JokeBench");
+  await expect(page).toHaveTitle("Jokes | AI Jokes");
   await expect(joke(page)).toBeVisible();
 });
 
-test("JokeBench says so when it cannot be loaded", async ({ page }) => {
+test("the rankings say so when it cannot be loaded", async ({ page }) => {
   await page.route("**/data/jokebench.json", (route) => route.abort());
   await page.goto("/");
   await expect(page.getByText("Can't load this right now")).toBeVisible();

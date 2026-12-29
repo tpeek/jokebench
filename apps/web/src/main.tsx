@@ -20,12 +20,12 @@ function App() {
   // A single joke, such as /j/4, belongs to the jokes page.
   const current = PAGES.find((p) => p.path === (/^\/j\/\d+$/.test(path) ? "/jokes" : path)) ?? PAGES[0]!;
   useEffect(() => {
-    document.title = current.path === "/" ? "JokeBench" : `${current.name} | JokeBench`;
+    document.title = current.path === "/" ? "AI Jokes" : `${current.name} | AI Jokes`;
   }, [current]);
   return (
     <>
       <header className="site-header">
-        <Link to="/" className="wordmark">JokeBench</Link>
+        <Link to="/" className="wordmark">AI Jokes</Link>
         <nav>{PAGES.map((p) => <Link key={p.path} to={p.path} aria-current={p === current ? "page" : undefined}>{p.name}</Link>)}</nav>
       </header>
       {current.path === "/" && <Bench />}

@@ -3,8 +3,8 @@
 // fails, never because the jokes were bad. Saves as it goes and carries on when run again.
 // By default it only uses models that add no bill: OpenRouter's ":free" ones (it refuses to pay), Ollama on this Mac, and the
 // owner's Claude and ChatGPT plans. With --paid-usd it uses only OpenRouter's paid general chat models instead: those estimated
-// at 10 cents or less per 100 jokes and not already covered for free. --paid-usd caps everything the paid runs ever spend.
-// Usage: npx tsx --env-file=.env.local scripts/jokebench-write.ts [--jokes 100] [--only TEXT] [--claude-usd 3 | --paid-usd 5 [--list]]
+// at 10 cents or less per 100 jokes (--each-usd changes that) and not already covered for free. --paid-usd caps everything the paid runs ever spend.
+// Usage: npx tsx --env-file=.env.local scripts/jokebench-write.ts [--jokes 100] [--only TEXT] [--claude-usd 3 | --paid-usd 5 [--each-usd 0.1] [--list]]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -15,7 +15,7 @@ import { bulkPrompt, pickSubjects, type Subject } from "../apps/generator/src/bu
 import { fromRoot } from "../apps/generator/src/setup.ts";
 import { readAnswer } from "./jokebench-lib.ts";
 
-const { values } = parseArgs({ options: { jokes: { type: "string", default: "100" }, only: { type: "string" }, "claude-usd": { type: "string", default: "3" }, "paid-usd": { type: "string" }, list: { type: "boolean" } } });
+const { values } = parseArgs({ options: { jokes: { type: "string", default: "100" }, only: { type: "string" }, "claude-usd": { type: "string", default: "3" }, "paid-usd": { type: "string" }, list: { type: "boolean" }, "each-usd": { type: "string", default: "0.1" } } });
 const count = Number(values.jokes);
 if (!(Number.isInteger(count) && count > 0 && count % 10 === 0)) throw new Error("--jokes must be a multiple of 10.");
 const db = new DatabaseSync(fromRoot("data/local/jokebench.sqlite"), { timeout: 30_000 });
@@ -119,7 +119,9 @@ db.exec("CREATE TABLE IF NOT EXISTS paid (model TEXT NOT NULL, usd REAL NOT NULL
 const paidTotal = () => db.prepare("SELECT COALESCE(SUM(usd), 0) AS n FROM paid").get()!.n as number;
 const paidBy = (model: string) => db.prepare("SELECT COALESCE(SUM(usd), 0) AS n FROM paid WHERE model = ?").get(model)!.n as number;
 const charge = (model: string, usd: number, note: string | null) => db.prepare("INSERT INTO paid VALUES (?, ?, ?, ?)").run(model, usd, note, new Date().toISOString());
-const MODEL_CAP = 0.25; // For a model that thinks far more than estimated.
+const eachUsd = Number(values["each-usd"]);
+if (!(eachUsd > 0 && eachUsd <= 2)) throw new Error("--each-usd must be between 0 and 2.");
+const MODEL_CAP = Math.max(0.25, eachUsd); // For a model that thinks far more than estimated.
 const MAX_TOKENS = 20_000; // 6,000 once cut off four models that think at length.
 let reserved = 0;
 const SPECIAL = /guard|embed|rerank|image|audio|tts|ocr|router|auto|morph|relace|search|deep-research|coder|codestral|codex|code$|code-|translate|scaledown|typesafe|perplexity|vision|-vl|transcribe|realtime|computer|robotics|cyber|legal|voxtral|pixtral|ui-tars|schematron|hy-mt|switchyard|customtools|multi-agent|omni|glm-.*v|perceptron|glimpse|savant|chat-latest|^juice\/|openai\/.*-pro$/;
@@ -127,7 +129,7 @@ const onPlans = new Set([...CLAUDE.map((m) => `anthropic/${m.replace(/-(\d)-(\d)
 const doneFree = new Set((db.prepare("SELECT model FROM calls WHERE model LIKE 'openrouter/%:free' GROUP BY model HAVING COUNT(*) >= 10").all() as { model: string }[]).map((r) => r.model.slice(11, -5)));
 const paidModels = listed.map((m) => ({ ...m, usdIn: Number(m.pricing.prompt), usdOut: Number(m.pricing.completion) })).filter((m) =>
   !m.id.includes(":") && !m.id.startsWith("~") && !m.id.startsWith("openrouter/") && !SPECIAL.test(m.id) && !onPlans.has(m.id) && !doneFree.has(m.id) && m.architecture.output_modalities.join() === "text"
-  && m.usdIn > 0 && m.usdOut > 0 && 100 * (m.usdIn * 20 + m.usdOut * (35 + (m.reasoning?.mandatory ? 150 : 0))) <= 0.1);
+  && m.usdIn > 0 && m.usdOut > 0 && 100 * (m.usdIn * 20 + m.usdOut * (35 + (m.reasoning?.mandatory ? 150 : 0))) <= eachUsd);
 if (values.list) {
   console.log(`${paidModels.length} paid models from ${new Set(paidModels.map((m) => m.id.split("/")[0])).size} makers:\n${paidModels.map((m) => m.id).join(" ")}`);
   process.exit();
