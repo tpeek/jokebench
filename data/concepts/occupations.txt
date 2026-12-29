@@ -1,0 +1,83 @@
+accountant
+librarian
+plumber
+dentist
+astronaut
+baker
+lighthouse keeper
+magician
+judge
+florist
+mechanic
+chef
+detective
+pirate
+beekeeper
+barber
+pilot
+archaeologist
+tailor
+referee
+locksmith
+weather presenter
+tour guide
+piano tuner
+wedding planner
+butler
+farmer
+carpenter
+electrician
+translator
+museum curator
+lifeguard
+mail carrier
+proofreader
+optometrist
+auctioneer
+gardener
+clown
+mime
+opera singer
+novelist
+geologist
+veterinarian
+waiter
+crossing guard
+substitute teacher
+tax inspector
+ventriloquist
+yoga instructor
+zookeeper
+architect
+barista
+cartographer
+conductor
+crane operator
+falconer
+game show host
+interpreter
+jeweller
+kindergarten teacher
+landlord
+marine biologist
+office manager
+paramedic
+personal trainer
+photographer
+poet
+real estate agent
+sculptor
+shepherd
+ski instructor
+software engineer
+stunt double
+surveyor
+taxi driver
+theatre critic
+train driver
+travel agent
+umpire
+upholsterer
+watchmaker
+window cleaner
+wizard

@@ -1,0 +1,47 @@
+name: Publish website
+
+# Only runs when started by hand. To publish on every push, add:
+#   push:
+#     branches: [main]
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Checks and builds only. Jokes are generated elsewhere and committed under apps/web/public/data.
+      - run: npm run check
+        env:
+          # Where likes and dislikes are sent (apps/votes). Without it the buttons are left out.
+          VITE_VOTES_URL: https://jokes-votes.tyler-be7.workers.dev
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

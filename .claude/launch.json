@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--", "--port", "4174", "--strictPort"],
+      "port": 4174
+    },
+    {
+      "name": "rate",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "scripts/rate-page.ts", "4175"],
+      "port": 4175
+    }
+  ]
+}

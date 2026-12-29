@@ -1,0 +1,20 @@
+{
+  "kind": "mock",
+  "database": "data/local/mock.sqlite",
+  "models": [
+    {
+      "provider": "mock"
+    }
+  ],
+  "moderation": {
+    "primary": {
+      "provider": "mock"
+    }
+  },
+  "embeddings": {
+    "provider": "lexical"
+  },
+  "batchSize": 5,
+  "workers": 4,
+  "approvedMilestone": 1000
+}

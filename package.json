@@ -1,0 +1,62 @@
+{
+  "name": "jokebench",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vite apps/web",
+    "build": "vite build apps/web",
+    "generate": "tsx apps/generator/src/cli.ts generate",
+    "bulk": "tsx --env-file-if-exists=.env.local scripts/bulk.ts",
+    "family-check": "tsx scripts/family-check.ts",
+    "evaluate": "tsx apps/generator/src/cli.ts evaluate",
+    "recheck": "tsx apps/generator/src/cli.ts recheck",
+    "jobs": "tsx apps/generator/src/cli.ts jobs",
+    "deduplicate": "tsx apps/generator/src/cli.ts deduplicate",
+    "review": "tsx apps/generator/src/cli.ts review",
+    "check:judge": "tsx scripts/check-judge.ts",
+    "benchmark:verify": "tsx scripts/benchmark-verification.ts",
+    "benchmark:humor": "tsx scripts/benchmark-humor.ts",
+    "perf": "tsx scripts/perf.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build",
+    "preview": "vite preview apps/web",
+    "site:data": "tsx apps/generator/src/cli.ts site",
+    "site:million": "tsx scripts/site-million.ts",
+    "votes:deploy": "wrangler deploy -c apps/votes/wrangler.jsonc",
+    "votes:download": "wrangler d1 export jokes-votes --remote --table votes --output data/local/votes-online.sql -c apps/votes/wrangler.jsonc",
+    "build:live": "VITE_API=1 vite build apps/web",
+    "start:live": "npm run build:live && tsx apps/api/src/node.ts",
+    "check:jev": "tsx --env-file=.env.local scripts/check-jev.ts",
+    "save-key": "tsx scripts/save-key.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/shantell-sans": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3",
+    "obscenity": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

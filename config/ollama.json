@@ -1,0 +1,39 @@
+{
+  "kind": "real",
+  "database": "data/local/jokes.sqlite",
+  "models": [
+    {
+      "provider": "ollama",
+      "model": "gemma4:e4b",
+      "think": false,
+      "temperature": 1,
+      "maxTokens": 250
+    }
+  ],
+  "moderation": {
+    "primary": {
+      "provider": "ollama",
+      "model": "gemma4:e4b",
+      "think": false
+    }
+  },
+  "embeddings": {
+    "provider": "ollama",
+    "model": "embeddinggemma",
+    "dimensions": 256,
+    "prefix": "task: sentence similarity | query: "
+  },
+  "duplicateJudge": {
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "think": false
+  },
+  "batchSize": 1,
+  "workers": 2,
+  "approvedMilestone": 1000,
+  "humor": {
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "think": false
+  }
+}

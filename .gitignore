@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-live/
+.env*
+!.env.example
+data/local/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+config/home.json
+.wrangler/
+
+# Kept private: working notes, and JokeBench's raw jokes (which include ones left out as unsuitable).
+AGENTS.md
+docs/
+data/benchmarks/jokebench-v1.json

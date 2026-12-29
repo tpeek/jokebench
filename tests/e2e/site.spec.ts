@@ -1,0 +1,158 @@
+import { expect, test } from "@playwright/test";
+
+const JOKES = ["Fixture joke one.", "Fixture joke two.", "Fixture joke three.", "Fixture joke four."];
+const joke = (page: import("@playwright/test").Page) => page.locator(".joke-text");
+
+test("shows a joke and the progress towards a million", async ({ page }) => {
+  await page.goto("/jokes");
+  await expect(joke(page)).toHaveText(new RegExp(JOKES.join("|")));
+  await expect(page.getByText("4 jokes so far, 999,996 to go")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "4");
+  await expect(page.getByRole("heading", { name: "Best so far" })).toHaveCount(0);
+});
+
+test("saves a like, changes it, takes it back, and remembers it", async ({ page }) => {
+  await page.goto("/j/4");
+  await expect(joke(page)).toHaveText("Fixture joke three.");
+  const like = page.getByRole("button", { name: "Like", exact: true }), dislike = page.getByRole("button", { name: "Dislike", exact: true });
+  const press = async (button: typeof like) => {
+    const [response] = await Promise.all([page.waitForResponse("**/vote"), button.click()]);
+    expect(response.status()).toBe(200);
+    return response.request().postDataJSON() as { joke: number; value: number; visitor: string };
+  };
+  const first = await press(like);
+  expect(first).toMatchObject({ joke: 4, value: 1 });
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  expect(await press(dislike)).toEqual({ ...first, value: -1 });
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(dislike).toHaveAttribute("aria-pressed", "true");
+  expect(await press(dislike)).toEqual({ ...first, value: 0 });
+  await page.reload();
+  await expect(dislike).toHaveAttribute("aria-pressed", "false");
+});
+
+test("says so when a vote is not saved, and takes the mark off", async ({ page }) => {
+  await page.route("**/vote", (route) => route.abort());
+  await page.goto("/j/4");
+  const like = page.getByRole("button", { name: "Like", exact: true });
+  await like.click();
+  await expect(page.getByText("Your vote wasn't saved.")).toBeVisible();
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Next joke shows a different joke without moving the button", async ({ page }) => {
+  await page.goto("/jokes");
+  const next = page.getByRole("button", { name: "Next joke" });
+  const before = await joke(page).textContent();
+  const position = await next.boundingBox();
+  await next.click();
+  await expect(joke(page)).not.toHaveText(before!);
+  expect(await next.boundingBox()).toEqual(position);
+});
+
+test("Return and Space show the next joke, and N does nothing", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no keyboard");
+  await page.goto("/jokes");
+  await expect(page.getByRole("button", { name: "Next joke" })).toBeFocused();
+  await expect(page.getByText(/press n/i)).toHaveCount(0);
+  for (const key of ["Enter", "Space"]) {
+    const before = await joke(page).textContent();
+    await page.keyboard.press(key);
+    await expect(joke(page)).not.toHaveText(before!);
+  }
+  const before = await joke(page).textContent();
+  await page.keyboard.press("n");
+  await page.waitForTimeout(300);
+  await expect(joke(page)).toHaveText(before!);
+});
+
+test("a public address shows every page, and the rankings for an unknown one", async ({ page, baseURL }) => {
+  // Serves the same site under a public address.
+  await page.route("http://jokes.test/**", async (route) => {
+    const response = await route.fetch({ url: route.request().url().replace("http://jokes.test", baseURL!) });
+    await route.fulfill({ response });
+  });
+  for (const path of ["/", "/nothing-here"]) {
+    await page.goto(`http://jokes.test${path}`);
+    await expect(page.getByRole("heading", { name: "Which AI writes the best jokes? V1" })).toBeVisible();
+    await expect(page).toHaveTitle("JokeBench");
+    await expect(page.getByRole("banner").getByRole("link")).toHaveText(["JokeBench", "Rankings", "Jokes", "Statistics"]);
+  }
+  await page.getByRole("link", { name: "Statistics" }).click();
+  await expect(page.locator(".hero-figure strong")).toHaveText("4");
+  await page.getByRole("link", { name: "Jokes", exact: true }).click();
+  await expect(joke(page)).toBeVisible();
+  // This build has no address to send votes to.
+  await expect(page.getByRole("button", { name: "Like", exact: true })).toHaveCount(0);
+});
+
+test("statistics page loads, also as a direct link", async ({ page }) => {
+  await page.goto("/stats");
+  await expect(page.getByRole("heading", { name: "Statistics" })).toBeVisible();
+  await expect(page).toHaveTitle("Statistics | JokeBench");
+  await expect(page.locator(".hero-figure strong")).toHaveText("4");
+  await expect(page.getByRole("rowheader", { name: "4 other models" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Average rating by writer" })).toContainText("2.25");
+});
+
+test("statistics of a small collection show the generator's own figures", async ({ page }) => {
+  await page.route("**/data/stats.json", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), collection: undefined } });
+  });
+  await page.goto("/stats");
+  await expect(page.getByRole("heading", { name: "Strategies" })).toBeVisible();
+});
+
+test("the home page ranks the models and opens a model's jokes", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "The top 2" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rankings" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("First model joke.")).toBeVisible();
+  const second = page.getByText("Second model joke.");
+  await expect(second).toBeHidden();
+  const row = page.locator("summary", { hasText: "Beta 2" });
+  await expect(row).toContainText("40");
+  if (isMobile) await row.click();
+  else { await row.focus(); await page.keyboard.press("Space"); }
+  await expect(second).toBeVisible();
+  await page.getByText("Show all 1").click();
+  await expect(page.getByRole("rowheader", { name: /Gamma 3/ })).toBeVisible();
+  await page.getByRole("link", { name: "Jokes", exact: true }).click();
+  await expect(page).toHaveURL(/\/jokes$/);
+  await expect(page).toHaveTitle("Jokes | JokeBench");
+  await expect(joke(page)).toBeVisible();
+});
+
+test("JokeBench says so when it cannot be loaded", async ({ page }) => {
+  await page.route("**/data/jokebench.json", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByText("Can't load this right now")).toBeVisible();
+  await page.unroute("**/data/jokebench.json");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "The top 2" })).toBeVisible();
+});
+
+test("says so when jokes cannot be loaded", async ({ page }) => {
+  await page.route("**/data/**", (route) => route.abort());
+  await page.goto("/jokes");
+  await expect(page.getByText("Can't load this right now")).toBeVisible();
+  await page.unroute("**/data/**");
+  await page.getByRole("button", { name: "Try another joke" }).click();
+  await expect(joke(page)).toBeVisible();
+});
+
+test("fits a phone screen without sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/jokes");
+  await expect(joke(page)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "The top 2" })).toBeVisible();
+  await page.getByText("Show all 1").click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/stats");
+  await expect(page.getByRole("heading", { name: "Statistics" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

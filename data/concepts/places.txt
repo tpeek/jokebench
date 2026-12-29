@@ -1,0 +1,82 @@
+airport
+library
+supermarket
+museum
+dentist's office
+car park
+beach
+castle
+gym
+laundromat
+farmers' market
+post office
+lighthouse
+zoo
+opera house
+haunted house
+campsite
+waiting room
+train station
+bakery
+courthouse
+aquarium
+car wash
+garden centre
+school cafeteria
+space station
+desert island
+furniture store
+office kitchen
+swimming pool
+antique shop
+art gallery
+bank
+barber shop
+basement
+botanical garden
+bowling alley
+bridge
+bus stop
+butcher's shop
+casino buffet
+cheese factory
+cinema
+circus
+construction site
+corner shop
+escape room
+fire station
+food court
+funfair
+greenhouse
+hardware store
+hospital gift shop
+hotel lobby
+ice rink
+igloo
+jungle
+karaoke bar
+lost property office
+maze
+monastery
+mountain top
+observatory
+passport office
+pet shop
+picnic area
+planetarium
+playground
+pyramid
+rest stop
+roof terrace
+shoe shop
+ski lodge
+submarine base
+theme park
+toy store
+treehouse
+vineyard
+volcano
+windmill
+witch's cottage
+youth hostel

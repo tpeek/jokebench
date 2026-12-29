@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "jokes-votes",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The only website that may send votes.
+  "vars": { "SITE": "https://jokes.tylerpeek.com" },
+  // Not a secret: it only works together with a Cloudflare sign-in.
+  "d1_databases": [{ "binding": "DB", "database_name": "jokes-votes", "database_id": "c177259b-6db8-43ea-9056-d38376ed0b68" }],
+  // Votes a minute from one address: plenty for a person, or a few sharing a connection.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4174", "simple": { "limit": 60, "period": 60 } }]
+}

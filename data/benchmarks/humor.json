@@ -1,0 +1,21 @@
+{
+  "about": "Each pair is a joke and the same setup with the joke taken out. A judge that cannot tell these apart is no use. Passing does not show that it agrees with people about which real jokes are best. 'classic' jokes are famous, so a model may recognise them; 'fresh' ones were written for this file.",
+  "pairs": [
+    { "kind": "classic", "funny": "Why did the scarecrow win an award?\nHe was outstanding in his field.", "flat": "Why did the scarecrow win an award?\nThe judges thought he was well made." },
+    { "kind": "classic", "funny": "I used to play piano by ear, but now I use my hands.", "flat": "I used to play piano every day, but now I play on weekends." },
+    { "kind": "classic", "funny": "Parallel lines have so much in common. It's a shame they'll never meet.", "flat": "Parallel lines have the same slope. They are useful in geometry." },
+    { "kind": "classic", "funny": "What do you call a fake noodle?\nAn impasta.", "flat": "What do you call a fake noodle?\nAn imitation noodle." },
+    { "kind": "classic", "funny": "I told my wife she was drawing her eyebrows too high. She looked surprised.", "flat": "I told my wife she was drawing her eyebrows too high. She agreed and fixed them." },
+    { "kind": "classic", "funny": "I'm on a seafood diet. I see food and I eat it.", "flat": "I'm on a seafood diet. I eat fish about three times a week." },
+    { "kind": "fresh", "funny": "My smart fridge started sending me weekly reports. The cheese has asked for a lawyer.", "flat": "My smart fridge started sending me weekly reports. They list what is inside it." },
+    { "kind": "fresh", "funny": "Our office hired a ghost. He goes through everyone's work.", "flat": "Our office hired a new manager. She reviews everyone's work." },
+    { "kind": "fresh", "funny": "I asked the tortoise for a quick word. I'm still waiting for the vowels.", "flat": "I asked the tortoise to move along. It walked slowly across the garden." },
+    { "kind": "fresh", "funny": "My grandfather's parrot repeats everything he says, so now there are two of them asking where his glasses are.", "flat": "My grandfather's parrot is green and lives in a cage near the window, where it gets plenty of light." },
+    { "kind": "fresh", "funny": "The escape room was so badly run that we left by the front door and they gave us the record.", "flat": "The escape room was quite difficult, but we left after about fifty minutes and had a nice time." },
+    { "kind": "fresh", "funny": "I bought a book on how to finish things. I got as far as", "flat": "I bought a book on how to finish things. It has twelve chapters and an index." },
+    { "kind": "fresh", "funny": "The volcano's therapist says he's making progress. He only erupted twice this session.", "flat": "The volcano is being studied by scientists. It has erupted twice this century." },
+    { "kind": "fresh", "funny": "My sat nav said \"make a U-turn\" so often that I now own a smaller house in my old town.", "flat": "My sat nav said \"make a U-turn\", so I turned around at the next junction and went home." },
+    { "kind": "fresh", "funny": "The snail filed a complaint about the speed limit. It should be decided by the time he reaches the office.", "flat": "The snail moved along the wall in the rain. It reached the top in about an hour." },
+    { "kind": "fresh", "funny": "We named our dog Five Miles so I can tell my doctor I walk Five Miles every day.", "flat": "We named our dog Biscuit, and I walk her every day because my doctor recommends exercise." }
+  ]
+}

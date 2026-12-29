@@ -1,0 +1,69 @@
+bus
+submarine
+bicycle
+hot air balloon
+tractor
+ferry
+unicycle
+taxi
+helicopter
+canoe
+shopping cart
+elevator
+escalator
+steam train
+rocket
+skateboard
+tricycle
+caravan
+cable car
+fire engine
+golf cart
+rowing boat
+scooter
+sailboat
+milk float
+moped
+snowplough
+tandem bicycle
+tow truck
+tram
+airship
+ambulance
+camper van
+cargo ship
+chairlift
+conveyor belt
+cruise ship
+dog sled
+double-decker bus
+dump truck
+forklift
+garbage truck
+glider
+gondola
+hovercraft
+ice cream van
+inflatable raft
+jet ski
+kayak
+lawn mower
+limousine
+magic carpet
+minivan
+monorail
+moving walkway
+pedal boat
+pogo stick
+rickshaw
+roller skate
+school bus
+sleigh
+spaceship
+stagecoach
+steamroller
+tugboat
+wheelchair ramp
+yacht
+zeppelin
+zip line

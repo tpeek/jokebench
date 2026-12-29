@@ -1,0 +1,80 @@
+toaster
+vacuum cleaner
+umbrella
+doorbell
+lava lamp
+filing cabinet
+ladder
+teapot
+alarm clock
+bath mat
+ironing board
+houseplant
+doormat
+remote control
+bookshelf
+sofa
+mirror
+kettle
+lampshade
+rolling pin
+coat hanger
+mop
+pillow
+curtain
+candle
+fridge magnet
+garden hose
+stapler
+blender
+washing machine
+tape measure
+can opener
+shower curtain
+mailbox
+thermostat
+rocking chair
+cheese grater
+welcome mat
+junk drawer
+laundry basket
+light bulb
+paper clip
+picture frame
+potato peeler
+salt shaker
+screwdriver
+smoke alarm
+soap dish
+spatula
+step stool
+suitcase
+tea towel
+tissue box
+toothbrush
+waffle iron
+wheelbarrow
+whisk
+colander
+egg timer
+calendar
+clothes peg
+corkscrew
+dustpan
+extension cord
+fitted sheet
+flashlight
+footstool
+hot water bottle
+hourglass
+jar lid
+napkin ring
+nightlight
+oven glove
+rubber duck
+sock drawer
+sponge
+tablecloth
+wall clock
+wind chime
+wardrobe

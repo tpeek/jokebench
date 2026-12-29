@@ -1,0 +1,59 @@
+{
+  "kind": "real",
+  "database": "data/local/jokes.sqlite",
+  "allowPaidProviders": true,
+  "models": [
+    {
+      "provider": "claude-cli",
+      "model": "claude-haiku-5-5",
+      "maxUsdPerCall": 0.03
+    }
+  ],
+  "moderation": {
+    "primary": {
+      "provider": "claude-cli",
+      "model": "claude-haiku-5-5",
+      "maxUsdPerCall": 0.03
+    }
+  },
+  "embeddings": {
+    "provider": "ollama",
+    "model": "embeddinggemma",
+    "dimensions": 256,
+    "prefix": "task: sentence similarity | query: "
+  },
+  "duplicateJudge": {
+    "provider": "claude-cli",
+    "model": "claude-haiku-5-5",
+    "maxUsdPerCall": 0.03
+  },
+  "strategies": {
+    "dual_concept": 1,
+    "concept_setting": 1,
+    "concept_technique": 1,
+    "concept_collision": 1,
+    "familiar_situation": 1
+  },
+  "batchSize": 5,
+  "workers": 1,
+  "retries": 1,
+  "approvedMilestone": 20,
+  "spending": {
+    "totalUsd": 0.25,
+    "dailyUsd": 0.25
+  },
+  "stopWhen": {
+    "consecutiveFailures": 2,
+    "rejectionWindow": 20
+  },
+  "humor": {
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "think": false
+  },
+  "ranker": {
+    "provider": "claude-cli",
+    "model": "claude-haiku-5-5",
+    "maxUsdPerCall": 0.03
+  }
+}
