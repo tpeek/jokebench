@@ -24,6 +24,8 @@ export interface BulkSource {
   perRequest?: number;
   /** How long to hold off before the next request, and why. 0 means go ahead. */
   wait?(): { ms: number; why: string };
+  /** Why this writer is finished for good, or "" while it is not. */
+  finished?(): string;
   ask(subjects: Subject[], seed: number, signal: AbortSignal): Promise<string>;
 }
 
@@ -85,6 +87,8 @@ export interface BulkOptions {
   progressMs?: number;
   /** How long to wait after a failed request, so a sleeping computer is simply picked up again later. */
   retryMs?: number;
+  /** Ends a writer after this many failed requests in a row. Without it, writers never give up. */
+  giveUpAfter?: number;
 }
 
 export async function fillInBulk(options: BulkOptions): Promise<{ total: number; reason: string }> {
@@ -141,12 +145,18 @@ export async function fillInBulk(options: BulkOptions): Promise<{ total: number;
       }
     });
 
+  const failures = new Map<BulkSource, number>();
   const work = async (source: BulkSource) => {
     while (!stop.signal.aborted) {
       checkLimits();
       if (stop.signal.aborted) return;
       if (full(source)) {
         stats[source.name]!.waiting = `finished its ${source.limit!.toLocaleString()} jokes`;
+        return;
+      }
+      const over = source.finished?.() || (failures.get(source)! >= (options.giveUpAfter ?? Infinity) ? "too many failures in a row" : "");
+      if (over) {
+        stats[source.name]!.waiting = over;
         return;
       }
       const hold = source.wait?.();
@@ -164,11 +174,14 @@ export async function fillInBulk(options: BulkOptions): Promise<{ total: number;
         answer = await source.ask(subjects, seed, AbortSignal.any([stop.signal, AbortSignal.timeout(180_000)]));
       } catch (error) {
         if (stop.signal.aborted) return;
+        if (source.finished?.()) continue;
+        failures.set(source, (failures.get(source) ?? 0) + 1);
         stats[source.name]!.errors++;
         stats[source.name]!.lastError = (error as Error).message.slice(0, 200);
         await pause(options.retryMs ?? 15_000);
         continue;
       }
+      failures.set(source, 0);
       stats[source.name]!.asked += subjects.length;
       save(source, seed, readJokes(answer, subjects));
     }
@@ -254,14 +267,15 @@ export const writerRequest = (subjects: Subject[]) => ({
 });
 
 /** A paid service. Its client must be budgeted: once the budget is used up, it is not asked again. */
-export function paidSource(name: string, client: ChatClient, concurrency: number): BulkSource {
+export function paidSource(name: string, client: ChatClient, concurrency: number, thinkingRoom = 0): BulkSource {
   let finished = "";
   return {
     name, model: client.id, concurrency, perRequest: 50,
-    wait: () => ({ ms: finished ? 3_600_000 : 0, why: finished }),
+    finished: () => finished,
     async ask(subjects, seed, signal) {
+      const request = writerRequest(subjects);
       try {
-        return (await client.chat({ ...writerRequest(subjects), seed: seed % 2 ** 31, signal })).text;
+        return (await client.chat({ ...request, maxTokens: request.maxTokens + thinkingRoom, seed: seed % 2 ** 31, signal })).text;
       } catch (error) {
         if (error instanceof BudgetExceeded) finished = "its spending cap is used up";
         throw error;

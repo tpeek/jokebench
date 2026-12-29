@@ -3,6 +3,7 @@
 // Usage: npm run bulk -- [--count 1000000] [--max-minutes N] [--remote http://address:11434] [--no-local]
 //        [--claude] [--five-hour-cap 60] [--weekly-cap 60] [--claude-calls 3]   Haiku on your Claude plan, up to those percentages
 //        [--min-battery 50]   Stop if this Mac is running on battery and drops below that percentage
+//        [--give-up-after 10]   End a writer after that many failed requests in a row
 //        [--openrouter MODEL] [--openrouter-usd 4] [--openrouter-jokes N]   A paid model, up to that much in all. Needs OPENROUTER_API_KEY
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const { values } = parseArgs({
   options: {
     count: { type: "string", default: "1000000" }, "max-minutes": { type: "string" }, remote: { type: "string", multiple: true, default: [] },
     "no-local": { type: "boolean" }, claude: { type: "boolean" }, "five-hour-cap": { type: "string", default: "60" }, "weekly-cap": { type: "string", default: "60" }, "claude-calls": { type: "string", default: "3" },
-    openrouter: { type: "string" }, "openrouter-usd": { type: "string", default: "4" }, "openrouter-jokes": { type: "string" }, database: { type: "string", default: "data/local/bulk.sqlite" }, "min-battery": { type: "string" },
+    openrouter: { type: "string" }, "openrouter-usd": { type: "string", default: "4" }, "openrouter-jokes": { type: "string" }, database: { type: "string", default: "data/local/bulk.sqlite" }, "min-battery": { type: "string" }, "give-up-after": { type: "string" },
   },
 });
 const MODEL = "llama3.2:1b-instruct-q4_K_M";
@@ -50,7 +51,7 @@ if (values.openrouter) {
   const client = await openRouter(values.openrouter, process.env.OPENROUTER_API_KEY);
   const limit = values["openrouter-jokes"] === undefined ? undefined : Number(values["openrouter-jokes"]);
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) throw new Error("--openrouter-jokes must be a whole number of at least 1.");
-  sources.push({ ...paidSource("openrouter", new BudgetedClient(client, new Budget(only("openrouter"), { totalUsd: usd, dailyUsd: usd })), 8), limit });
+  sources.push({ ...paidSource("openrouter", new BudgetedClient(client, new Budget(only("openrouter"), { totalUsd: usd, dailyUsd: usd })), 8, client.thinkingRoom), limit });
 }
 if (values.claude) {
   const calls = Number(values["claude-calls"]);
@@ -86,6 +87,7 @@ let lastTime = started;
 const { total, reason } = await fillInBulk({
   db: store.db, library: ConceptLibrary.load(), sources, target, stopFile, signal: stop.signal,
   seed: Math.floor(Math.random() * 2 ** 40),
+  giveUpAfter: values["give-up-after"] === undefined ? undefined : Number(values["give-up-after"]),
   maxRuntimeMs: minutes === undefined ? undefined : minutes * 60_000,
   onProgress(now, by) {
     if (freeGigabytes(fromRoot("data/local")) < 5) stop.abort();

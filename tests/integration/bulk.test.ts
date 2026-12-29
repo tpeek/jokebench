@@ -59,10 +59,20 @@ describe("bulk writing", () => {
     const ask = () => source.ask(pickSubjects(8, library, 50), 8, new AbortController().signal);
     await ask();
     expect(spent).toBe(0.006);
-    expect(source.wait!().ms).toBe(0);
+    expect(source.finished!()).toBe("");
     await expect(ask()).rejects.toThrow("Spending limit");
     expect(calls).toBe(1);
-    expect(source.wait!().ms).toBeGreaterThan(0);
+    expect(source.finished!()).toContain("cap");
+    // With no other writer, the whole run ends instead of waiting for ever.
+    const { result } = run(source.ask, 25, { sources: [source] });
+    expect(await result).toEqual({ total: 0, reason: "every writer reached its limit" });
+  });
+
+  it("gives up on a writer that keeps failing, if asked to", async () => {
+    let calls = 0;
+    const { result } = run(async () => { calls++; throw new Error("HTTP 500"); }, 25, { giveUpAfter: 5 });
+    expect(await result).toEqual({ total: 0, reason: "every writer reached its limit" });
+    expect(calls).toBeLessThanOrEqual(8);
   });
 
   it("pauses Claude at the plan cap until the limit resets, and after a failure", async () => {

@@ -14,6 +14,7 @@
     "build": "vite build apps/web",
     "generate": "tsx apps/generator/src/cli.ts generate",
     "bulk": "tsx --env-file-if-exists=.env.local scripts/bulk.ts",
+    "new-jokes": "NODE_OPTIONS=--disable-warning=ExperimentalWarning tsx --env-file-if-exists=.env.local scripts/new-jokes.ts",
     "family-check": "tsx scripts/family-check.ts",
     "evaluate": "tsx apps/generator/src/cli.ts evaluate",
     "recheck": "tsx apps/generator/src/cli.ts recheck",

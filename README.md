@@ -6,6 +6,19 @@ written by AI. This is the website and the machinery that writes the jokes, thro
 The website is static: plain files served by GitHub Pages at jokes.tylerpeek.com. Jokes are
 generated on a computer you control, written out as small JSON files, committed, and deployed.
 
+## Adding jokes from a model
+
+```bash
+npm run new-jokes -- --model mistralai/mistral-5-flash --jokes 1000 --usd 0.50
+```
+
+Writes the jokes with a model on OpenRouter, leaves out copies, unsuitable jokes and ones that already exist, rates the rest and
+adds them. `--usd` is the most it may cost. `--stop-before-adding` lets you read the best ones first. If it stops, run it again
+and it carries on.
+
+It needs keys for OpenRouter and Jev, the Claude command line tool, and files that are not in this repository: the joke
+collection and a list of known jokes to compare with.
+
 ## Quick start
 
 Needs Node 22.13 or later.
