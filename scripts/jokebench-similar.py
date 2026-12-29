@@ -3,10 +3,9 @@ rare words counting for more. Shared words only find candidates: jokebench-origi
 other = 'model' (same subject, different company; the subject's own words do not count) or 'known' (the 231,000-joke list, which is
 for checking only: never commit or publish it). For each joke it keeps the closest match of each of the 6 closest companies, and 3 known jokes.
 Version 1 is frozen, so only models added since are looked up, against its jokes and not against each other.
-Usage: data/local/models/laya-venv/bin/python -I scripts/jokebench-similar.py      Needs numpy."""
-import csv, json, math, multiprocessing, os, re, sqlite3
+Usage: python3 -I scripts/jokebench-similar.py"""
+import csv, heapq, json, math, multiprocessing, os, re, sqlite3
 from collections import Counter
-import numpy as np
 
 KEEP_MODEL, KEEP_KNOWN = 0.45, 0.45
 COMMON = set("a an the and or but if so because i you he she it we they my your his her its our their me him them us to of in on at for with from by as is are was were be been do does did have has had that this what why when how who not no just can could would will said says say asked told get got im its dont".split())
@@ -45,48 +44,52 @@ rare = math.log(total)
 idf = lambda w: math.log(total / counts[w]) if w in counts else rare
 out = []
 
+
+def weights(found, skip=frozenset()):
+    """The words with their weights, scaled so that two jokes can be compared by adding up what they share."""
+    kept = {w: idf(w) for w in found if stem(w) not in skip}
+    size = math.sqrt(sum(v * v for v in kept.values())) or 1
+    return {w: v / size for w, v in kept.items()}
+
+
+def alike(a, b):
+    return sum(v * b[w] for w, v in a.items() if w in b)
+
+
 for n, subject in subjects.items():
-    fresh = [(m, t, words(t)) for m, k, t in jokes if k == n]
-    mine = fresh + [(m, texts[n - 1], words(texts[n - 1])) for m, texts in frozen.items() if texts[n - 1] is not None]
     own = {stem(w) for w in words(subject)}
-    vocabulary = {w: i for i, w in enumerate({w for _, _, s in mine for w in s if stem(w) not in own})}
-    grid = np.zeros((len(mine), len(vocabulary)), dtype=np.float32)
-    for row, (_, _, s) in enumerate(mine):
-        for w in s:
-            if w in vocabulary:
-                grid[row, vocabulary[w]] = idf(w)
-    size = np.linalg.norm(grid, axis=1, keepdims=True)
-    grid /= np.where(size == 0, 1, size)
-    alike = grid[:len(fresh)] @ grid.T
-    alike[:, :len(fresh)] = -1
-    makers = [maker(m) for m, _, _ in mine]
-    for a in range(len(fresh)):
-        used = {makers[a]}
-        for b in np.argsort(-alike[a]):
-            if alike[a, b] < KEEP_MODEL or len(used) > 6:
+    against = [(maker(m), texts[n - 1], weights(words(texts[n - 1]), own)) for m, texts in frozen.items() if texts[n - 1] is not None]
+    for m, k, t in jokes:
+        if k != n:
+            continue
+        mine = weights(words(t), own)
+        used = {maker(m)}
+        for score, company, text in sorted(((alike(mine, w), c, x) for c, x, w in against), key=lambda r: -r[0]):
+            if score < KEEP_MODEL or len(used) > 6:
                 break
-            if makers[b] not in used:
-                used.add(makers[b])
-                out.append((mine[a][0], n, "model", makers[b], round(float(alike[a, b]), 3), mine[b][1]))
+            if company not in used:
+                used.add(company)
+                out.append((m, n, "model", company, round(score, 3), text))
 
 postings = {}
 for at, s in enumerate(sets):
     for w in s:
         postings.setdefault(w, []).append(at)
-postings = {w: np.array(p, dtype=np.int32) for w, p in postings.items()}
-size = np.array([math.sqrt(sum(idf(w) ** 2 for w in s)) or 1 for s in sets], dtype=np.float32)
+sizes = [math.sqrt(sum(idf(w) ** 2 for w in s)) or 1 for s in sets]
 
 
 def closest(joke):
     m, n, t = joke
     mine = words(t)
-    score = np.zeros(total, dtype=np.float32)
+    size = math.sqrt(sum(idf(w) ** 2 for w in mine)) or 1
+    score = {}
     for w in mine:
-        if w in postings:
-            score[postings[w]] += idf(w) ** 2
-    score /= size * (math.sqrt(sum(idf(w) ** 2 for w in mine)) or 1)
+        value = idf(w) ** 2
+        for at in postings.get(w, ()):
+            score[at] = score.get(at, 0) + value
     # The three closest, since the closest by words is not always the same joke.
-    return [(m, n, "known", str(at), round(float(score[at]), 3), known[at]) for at in np.argpartition(-score, 3)[:3] if score[at] >= KEEP_KNOWN and len(mine & sets[at]) >= 3]
+    best = heapq.nlargest(3, ((v / (sizes[at] * size), at) for at, v in score.items()))
+    return [(m, n, "known", str(at), round(v, 3), known[at]) for v, at in best if v >= KEEP_KNOWN and len(mine & sets[at]) >= 3]
 
 
 # Leaves some of the computer free for other work.

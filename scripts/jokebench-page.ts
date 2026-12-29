@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import type { JokeBench } from "@omj/shared";
 import { fromRoot } from "../apps/generator/src/setup.ts";
-import { BENCH_DB, chooseShown, frozen, namer, opponents, type Candidate } from "./jokebench-lib.ts";
+import { BENCH_DB, chooseShown, frozen, namer, opponents, REDO, type Candidate, type FrozenModel } from "./jokebench-lib.ts";
 
 const { values } = parseArgs({ options: { out: { type: "string", default: "apps/web/public/data/jokebench.json" } } });
 const v1 = frozen();
@@ -14,13 +14,17 @@ if (!v1) throw new Error("data/benchmarks/jokebench-v1.json is missing.");
 const db = new DatabaseSync(BENCH_DB, { timeout: 30_000 });
 const repeats = (lost: Record<string, string>) => Object.values(lost).filter((why) => why === "repeated").length;
 const ranked = opponents(v1).map((m) => ({ maker: m.maker, name: m.name, wins: m.wins!, repeats: repeats(m.lost), jokes: m.shown! }));
-const others = v1.models.filter((m) => m.wins === undefined).map((m) => ({ maker: m.maker, name: m.name, points: Math.round(m.points), repeats: repeats(m.lost) }));
+/** Models asked again because our own limit cut them off (jokebench-redo.ts) take the place of their first entry. */
+const redone = new Set<string>();
+const swaps = new Map<string, ReturnType<typeof first>>();
+const first = (m: FrozenModel) => ({ maker: m.maker, name: m.name, points: Math.round(m.points), repeats: repeats(m.lost) });
 
 // ---- Models added since ----
 interface Added { model: string; points: number; plays: number; wins: number | null; at: string | null }
 const added = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'newcomers'").get()
   ? (db.prepare("SELECT model, points, plays, wins, (SELECT MAX(at) FROM calls c WHERE c.model = n.model) AS at FROM newcomers n").all() as unknown as Added[]) : [];
 let date = v1.date;
+const more: ReturnType<typeof first>[] = [];
 if (added.length > 0) {
   const named = await namer();
   const lostOf = (model: string) => Object.fromEntries((db.prepare("SELECT n, why FROM lost_jokes WHERE model = ?").all(model) as { n: number; why: string }[]).map((r) => [r.n, r.why]));
@@ -33,18 +37,24 @@ if (added.length > 0) {
   })));
   for (const m of added) {
     if (m.plays && m.wins === null) { console.log(`${m.model} is left out until its head-to-heads are finished.`); continue; }
-    const row = { ...named(m.model), repeats: repeats(lostOf(m.model)) };
+    const before = m.model.endsWith(REDO) ? v1.models.find((f) => f.model + REDO === m.model) : undefined;
+    if (before) redone.add(before.model);
+    const row = { ...(before ? { maker: before.maker, name: before.name } : named(m.model)), repeats: repeats(lostOf(m.model)) };
     if (m.plays) ranked.push({ ...row, wins: m.wins!, jokes: shown.get(m.model)! });
-    else others.push({ ...row, points: Math.round(m.points) });
+    else if (before) swaps.set(before.model, { ...row, points: Math.round(m.points) });
+    else more.push({ ...row, points: Math.round(m.points) });
     const day = m.at && new Date(m.at).toLocaleDateString("en-CA");
     if (day && day > date) date = day;
   }
 }
+// A model asked again keeps its place among equals.
+const rest = [...v1.models.filter((m) => m.wins === undefined).flatMap((m) => swaps.get(m.model) ?? (redone.has(m.model) ? [] : [first(m)])), ...more];
 const page: JokeBench = {
   version: v1.version, date, subjects: v1.subjects.length, opponents: opponents(v1).length,
-  companies: new Set([...ranked, ...others].map((r) => r.maker)).size,
+  companies: new Set([...ranked, ...rest].map((r) => r.maker)).size,
   ranked: ranked.sort((x, y) => y.wins - x.wins).map((m) => ({ ...m, wins: Math.round(100 * m.wins) })),
-  others: others.sort((x, y) => y.points - x.points),
+  others: rest.sort((x, y) => y.points - x.points),
+  askedAgain: v1.models.filter((m) => redone.has(m.model)).map((m) => m.name),
 };
 writeFileSync(fromRoot(values.out), JSON.stringify(page));
-console.log(`${ranked.length} ranked and ${others.length} other models from ${page.companies} companies, ${added.length} of them added since version ${v1.version} was frozen.`);
+console.log(`${ranked.length} ranked and ${rest.length} other models from ${page.companies} companies, ${added.length - redone.size} of them added and ${redone.size} asked again since version ${v1.version} was frozen.`);

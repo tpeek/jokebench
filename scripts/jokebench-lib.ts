@@ -2,6 +2,8 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
+import { cleanDisplayText, structuralProblem } from "@omj/deduplication";
+import { screenLocally } from "@omj/moderation";
 import { fromRoot } from "../apps/generator/src/setup.ts";
 
 /** JOKEBENCH_DB lets a test run use a copy. */
@@ -35,6 +37,23 @@ export interface Frozen {
 }
 export const frozen = (): Frozen | null => (existsSync(V1_FILE) ? (JSON.parse(readFileSync(V1_FILE, "utf8")) as Frozen) : null);
 export const opponents = (v: Frozen) => v.models.filter((m) => m.wins !== undefined);
+
+// ---- Answers ----
+/** Reads ten numbered jokes from a model's answer. */
+export function readAnswer(answer: string): { text: string | null; problem: string | null }[] {
+  const lines = new Map<number, string>();
+  for (const line of answer.replace(/^[\s\S]*<\/think>/, "").split("\n")) {
+    const match = /^[\s*]*(\d+)[.):][\s*]*(.+)$/.exec(line);
+    // Bold and italic marks are formatting, not part of the joke.
+    if (match && !lines.has(Number(match[1]))) lines.set(Number(match[1]), cleanDisplayText(match[2]!.replaceAll("*", "")));
+  }
+  return Array.from({ length: 10 }, (_, i) => {
+    const text = lines.get(i + 1) || null;
+    return { text, problem: text === null ? "missing" : structuralProblem(text) ?? (screenLocally(text).decision === "safe" ? null : "word screen") };
+  });
+}
+/** Added to the id of a version 1 model that was asked again, so that its frozen jokes stay as they are (jokebench-redo.ts). */
+export const REDO = "+redo";
 
 // ---- Head-to-heads ----
 export interface Side { lost: boolean }

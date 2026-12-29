@@ -9,12 +9,11 @@ import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
-import { cleanDisplayText, structuralProblem } from "@omj/deduplication";
 import { ClaudeCliClient } from "@omj/generation";
-import { screenLocally } from "@omj/moderation";
 import { ConceptLibrary } from "@omj/prompts";
 import { bulkPrompt, pickSubjects, type Subject } from "../apps/generator/src/bulk.ts";
 import { fromRoot } from "../apps/generator/src/setup.ts";
+import { readAnswer } from "./jokebench-lib.ts";
 
 const { values } = parseArgs({ options: { jokes: { type: "string", default: "100" }, only: { type: "string" }, "claude-usd": { type: "string", default: "3" }, "paid-usd": { type: "string" }, list: { type: "boolean" } } });
 const count = Number(values.jokes);
@@ -43,7 +42,7 @@ class PlanUsedUp extends Error {}
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 interface Lane { atOnce: number; models: { id: string; ask(prompt: string): Promise<Answer> }[] }
 
-interface Listed { id: string; pricing: { prompt: string; completion: string }; architecture: { output_modalities: string[] }; supported_parameters: string[]; reasoning?: { mandatory?: boolean } }
+interface Listed { id: string; pricing: { prompt: string; completion: string }; architecture: { output_modalities: string[] }; supported_parameters: string[]; reasoning?: { mandatory?: boolean }; top_provider?: { max_completion_tokens?: number | null } }
 const listed = ((await (await fetch("https://openrouter.ai/api/v1/models")).json()) as { data: Listed[] }).data;
 // OpenRouter allows 20 free requests a minute.
 let nextFree = 0;
@@ -53,7 +52,7 @@ const freeLane: Lane = { atOnce: 4, models: listed.filter((m) => m.id.endsWith("
   await pause(at - Date.now());
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST", headers: { authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
-    body: JSON.stringify({ model: m.id, messages: [{ role: "user", content: prompt }], temperature: 1, max_tokens: 6000, reasoning: m.reasoning?.mandatory ? { effort: "low" } : { enabled: false }, provider: { max_price: { prompt: 0, completion: 0 } } }),
+    body: JSON.stringify({ model: m.id, messages: [{ role: "user", content: prompt }], temperature: 1, max_tokens: Math.min(MAX_TOKENS, m.top_provider?.max_completion_tokens ?? MAX_TOKENS), reasoning: m.reasoning?.mandatory ? { effort: "low" } : { enabled: false }, provider: { max_price: { prompt: 0, completion: 0 } } }),
   });
   const body = (await response.json()) as { error?: { message: string }; usage?: { cost?: number; completion_tokens?: number }; choices?: { message?: { content?: string } }[] };
   if (!response.ok || body.error) {
@@ -121,7 +120,7 @@ const paidTotal = () => db.prepare("SELECT COALESCE(SUM(usd), 0) AS n FROM paid"
 const paidBy = (model: string) => db.prepare("SELECT COALESCE(SUM(usd), 0) AS n FROM paid WHERE model = ?").get(model)!.n as number;
 const charge = (model: string, usd: number, note: string | null) => db.prepare("INSERT INTO paid VALUES (?, ?, ?, ?)").run(model, usd, note, new Date().toISOString());
 const MODEL_CAP = 0.25; // For a model that thinks far more than estimated.
-const MAX_TOKENS = 6000;
+const MAX_TOKENS = 20_000; // 6,000 once cut off four models that think at length.
 let reserved = 0;
 const SPECIAL = /guard|embed|rerank|image|audio|tts|ocr|router|auto|morph|relace|search|deep-research|coder|codestral|codex|code$|code-|translate|scaledown|typesafe|perplexity|vision|-vl|transcribe|realtime|computer|robotics|cyber|legal|voxtral|pixtral|ui-tars|schematron|hy-mt|switchyard|customtools|multi-agent|omni|glm-.*v|perceptron|glimpse|savant|chat-latest|^juice\/|openai\/.*-pro$/;
 const onPlans = new Set([...CLAUDE.map((m) => `anthropic/${m.replace(/-(\d)-(\d)$/, "-$1.$2")}`), ...CHATGPT.map((m) => `openai/${m}`)]);
@@ -151,7 +150,7 @@ const paidLane: Lane = { atOnce: 40, models: paidModels.map((m) => {
       try {
         response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST", headers: { authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
-          body: JSON.stringify({ model: m.id, messages: [{ role: "user", content: prompt }], temperature: 1, max_tokens: MAX_TOKENS, reasoning, provider: { max_price: { prompt: m.usdIn * 1.5e6, completion: m.usdOut * 1.5e6 } } }),
+          body: JSON.stringify({ model: m.id, messages: [{ role: "user", content: prompt }], temperature: 1, max_tokens: Math.min(MAX_TOKENS, m.top_provider?.max_completion_tokens ?? MAX_TOKENS), reasoning, provider: { max_price: { prompt: m.usdIn * 1.5e6, completion: m.usdOut * 1.5e6 } } }),
         });
         body = (await response.json()) as { error?: { message: string }; usage?: { cost?: number; completion_tokens?: number }; choices?: { finish_reason?: string; message?: { content?: string } }[] };
       } catch (error) {
@@ -179,28 +178,16 @@ const paidLane: Lane = { atOnce: 40, models: paidModels.map((m) => {
 // ---- Writing ----
 const saveCall = db.prepare("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?)");
 const saveJoke = db.prepare("INSERT INTO jokes VALUES (?, ?, ?, ?)");
-function read(answer: string): { text: string | null; problem: string | null }[] {
-  const lines = new Map<number, string>();
-  for (const line of answer.replace(/^[\s\S]*<\/think>/, "").split("\n")) {
-    const match = /^[\s*]*(\d+)[.):][\s*]*(.+)$/.exec(line);
-    // Bold and italic marks are formatting, not part of the joke.
-    if (match && !lines.has(Number(match[1]))) lines.set(Number(match[1]), cleanDisplayText(match[2]!.replaceAll("*", "")));
-  }
-  return Array.from({ length: 10 }, (_, i) => {
-    const text = lines.get(i + 1) || null;
-    return { text, problem: text === null ? "missing" : structuralProblem(text) ?? (screenLocally(text).decision === "safe" ? null : "word screen") };
-  });
-}
 function keep(model: string, batch: number, a: Answer, seconds: number) {
   db.exec("BEGIN IMMEDIATE");
   saveCall.run(model, batch, a.text, seconds, a.tokensOut ?? null, a.planUsd ?? 0, new Date().toISOString());
-  for (const [i, joke] of read(a.text).entries()) saveJoke.run(model, batch * 10 + i + 1, joke.text, joke.problem);
+  for (const [i, joke] of readAnswer(a.text).entries()) saveJoke.run(model, batch * 10 + i + 1, joke.text, joke.problem);
   db.exec("COMMIT");
 }
 // Saved answers are read again each time, so a better reader also fixes earlier jokes. A changed joke loses its score.
 db.exec("CREATE TABLE IF NOT EXISTS scores (model TEXT NOT NULL, n INTEGER NOT NULL, judge TEXT NOT NULL, score REAL NOT NULL, usd REAL NOT NULL, PRIMARY KEY (model, n, judge))");
 let reread = 0;
-for (const c of db.prepare("SELECT model, batch, answer FROM calls").all() as { model: string; batch: number; answer: string }[]) for (const [i, joke] of read(c.answer).entries()) {
+for (const c of db.prepare("SELECT model, batch, answer FROM calls").all() as { model: string; batch: number; answer: string }[]) for (const [i, joke] of readAnswer(c.answer).entries()) {
   const n = c.batch * 10 + i + 1;
   if (!db.prepare("UPDATE jokes SET text = ?, problem = ? WHERE model = ? AND n = ? AND text IS NOT ?").run(joke.text, joke.problem, c.model, n, joke.text).changes) continue;
   db.prepare("DELETE FROM scores WHERE model = ? AND n = ?").run(c.model, n);

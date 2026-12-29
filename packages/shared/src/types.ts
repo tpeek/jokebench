@@ -150,4 +150,6 @@ export interface JokeBench {
   ranked: { maker: string; name: string; wins: number; repeats: number; jokes: { subject: string; text: string }[] }[];
   /** Models left out before the final round, best first. `points` is how many of its jokes were original and funnier than the middle one. */
   others: { maker: string; name: string; points: number; repeats: number }[];
+  /** Models asked again for some jokes because our own length limit had cut their answers off. */
+  askedAgain?: string[];
 }

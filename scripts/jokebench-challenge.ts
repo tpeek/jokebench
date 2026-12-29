@@ -4,11 +4,12 @@
 // Adding a model, in order:
 //   npx tsx --env-file=.env.local scripts/jokebench-write.ts --only NAME        (paid models: --paid-usd N, see its header)
 //   npx tsx --env-file=.env.local scripts/jokebench-score.ts --usd N
-//   data/local/models/laya-venv/bin/python -I scripts/jokebench-similar.py
+//   python3 -I scripts/jokebench-similar.py
 //   npx tsx --env-file=.env.local scripts/jokebench-original.ts --jev-usd N --claude-usd N      (both cap everything ever spent)
 //   npx tsx --env-file=.env.local scripts/jokebench-score.ts --usd N            (again, now that repeats are known)
 //   npx tsx scripts/jokebench-challenge.ts --judge
 //   npx tsx --env-file=.env.local scripts/jokebench-page.ts, then npm run build
+// Models that lost jokes to our own length limit were asked again with jokebench-redo.ts, then went through the same steps.
 // Usage: npx tsx scripts/jokebench-challenge.ts [--judge] [--replay MODEL]    without --judge it only shows the results
 // --replay plays a frozen opponent again as if it were new, to check that its score comes out about the same. It changes nothing.
 import { DatabaseSync } from "node:sqlite";

@@ -3,6 +3,7 @@ import type { JokeBench } from "@omj/shared";
 import { api } from "./api.ts";
 
 const count = (n: number) => n.toLocaleString();
+const list = new Intl.ListFormat("en");
 
 const QUESTION = "Which AI writes the best jokes?";
 
@@ -92,6 +93,7 @@ export default function Bench() {
       <section className="method">
         <h2>How far to trust it</h2>
         <p>Adding a new model never changes the others' scores. If we change how scoring works, that will be version {bench.version + 1}.</p>
+        {bench.askedAgain && bench.askedAgain.length > 0 && <p>A length limit of ours cut off some answers from {list.format(bench.askedAgain)}, so we asked again for those jokes.</p>}
         <p>Scores can be off by about 7 either way, so models a few places apart are too close to call.</p>
         <p>The judge is an AI, so you may well disagree with it. It's also made by OpenAI, whose models rank highly here. We looked for favoritism and didn't find any: against other companies, Claude's jokes won more often than OpenAI's.</p>
       </section>

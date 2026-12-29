@@ -144,6 +144,7 @@ test("the home page ranks the models and opens a model's jokes", async ({ page, 
   if (isMobile) await row.click();
   else { await row.focus(); await page.keyboard.press("Space"); }
   await expect(second).toBeVisible();
+  await expect(page.getByText("answers from Beta 2 and Gamma 3, so we asked again")).toBeVisible();
   await page.getByText("Show all 1").click();
   await expect(page.getByRole("rowheader", { name: /Gamma 3/ })).toBeVisible();
   await page.getByRole("link", { name: "Jokes", exact: true }).click();

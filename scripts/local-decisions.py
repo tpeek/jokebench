@@ -1,5 +1,6 @@
 """Scores the jokes from check-jev-family.ts with a local decision model, asking the same six questions.
 Usage: local-decisions.py laya MODEL_FOLDER | kev MODEL@VERSION [--bits 8]   writes data/local/family-check/local-NAME.json
+The models were deleted on 2026-12-29 and would have to be downloaded again.
 Run with data/local/models/laya-venv or kev-venv, and HF_HOME=data/local/models/hf HF_HUB_OFFLINE=1."""
 import json, re, sys, time
 from pathlib import Path
