@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isLocal, openVotes } from "../../apps/votes/src/local.ts";
-import { handleVote } from "../../apps/votes/src/vote.ts";
+import { REPORT_REASONS } from "@omj/shared";
+import { handleVote, REASONS } from "../../apps/votes/src/vote.ts";
 
 const SITE = "https://jokes.example", ANN = "11111111-1111-4111-8111-111111111111", BOB = "22222222-2222-4222-8222-222222222222";
 let db: ReturnType<typeof openVotes>;
-beforeEach(() => void (db = openVotes(":memory:", readFileSync("apps/votes/migrations/0001_votes.sql", "utf8"))));
+beforeEach(() => void (db = openVotes(":memory:")));
 
 const send = (body: unknown, { origin = SITE, method = "POST", withinLimit = true } = {}) =>
   handleVote(new Request("https://votes.example/", { method, headers: { origin }, ...(method === "POST" && { body: typeof body === "string" ? body : JSON.stringify(body) }) }), { db, allowed: (o) => o === SITE, withinLimit: async () => withinLimit });
@@ -24,6 +24,13 @@ describe("votes", () => {
       expect((await send(bad)).status).toBe(400);
     }
     expect((await send(null, { method: "GET" })).status).toBe(405);
+    expect(saved()).toEqual([]);
+  });
+  it("keeps one report a visitor on each joke, apart from their vote", async () => {
+    expect(REASONS).toEqual([...REPORT_REASONS]);
+    for (const [visitor, report] of [[ANN, "offensive"], [BOB, "offensive"], [ANN, "not_family_friendly"]]) expect((await send({ joke: 7, visitor, report })).status).toBe(200);
+    expect(db.sqlite.prepare("SELECT joke_id AS joke, visitor, reason FROM reports ORDER BY visitor").all().map((r) => ({ ...r }))).toEqual([{ joke: 7, visitor: ANN, reason: "not_family_friendly" }, { joke: 7, visitor: BOB, reason: "offensive" }]);
+    for (const bad of [{ report: "nonsense" }, { report: 1 }, { report: "offensive", value: 1 }, {}]) expect((await send({ joke: 7, visitor: ANN, ...bad })).status).toBe(400);
     expect(saved()).toEqual([]);
   });
   it("only takes votes from the website, and not too many at once", async () => {

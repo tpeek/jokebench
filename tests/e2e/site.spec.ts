@@ -41,6 +41,32 @@ test("says so when a vote is not saved, and takes the mark off", async ({ page }
   await expect(like).toHaveAttribute("aria-pressed", "false");
 });
 
+test("reports a joke with a reason, and says so if it fails", async ({ page }) => {
+  await page.goto("/j/4");
+  await expect(joke(page)).toHaveText("Fixture joke three.");
+  const open = page.getByRole("button", { name: "Report joke" }), dialog = page.getByRole("dialog", { name: "What's wrong with this joke?" });
+  await open.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await open.click();
+  const send = dialog.getByRole("button", { name: "Report joke" });
+  await send.click();
+  await expect(dialog.getByText("Choose a reason first.")).toBeVisible();
+  await expect(dialog.getByRole("radio")).toHaveCount(2);
+  await dialog.getByLabel("It isn't family-friendly").check();
+  await page.route("**/vote", (route) => route.abort());
+  await send.click();
+  await expect(dialog.getByText("Your report wasn't sent.")).toBeVisible();
+  await page.unroute("**/vote");
+  const [response] = await Promise.all([page.waitForResponse("**/vote"), send.click()]);
+  expect(response.status()).toBe(200);
+  expect(response.request().postDataJSON()).toMatchObject({ joke: 4, report: "not_family_friendly" });
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Thanks. Your report was sent.")).toBeVisible();
+  await expect(open).toBeFocused();
+});
+
 test("Next joke shows a different joke without moving the button", async ({ page }) => {
   await page.goto("/jokes");
   const next = page.getByRole("button", { name: "Next joke" });
@@ -85,6 +111,7 @@ test("a public address shows every page, and the rankings for an unknown one", a
   await expect(joke(page)).toBeVisible();
   // This build has no address to send votes to.
   await expect(page.getByRole("button", { name: "Like", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Report joke" })).toHaveCount(0);
 });
 
 test("statistics page loads, also as a direct link", async ({ page }) => {

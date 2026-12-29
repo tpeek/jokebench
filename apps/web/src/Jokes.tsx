@@ -138,12 +138,12 @@ export function Jokes({ path }: { path: string }) {
           </button></>}
           <button ref={nextButton} type="button" className="next" onClick={next}>{error ? "Try another joke" : "Next joke"}</button>
         </div>
-        {LIVE && <div className="footnote">
+        {VOTING && <div className="footnote">
           {joke && <button type="button" className="quiet" onClick={() => setReporting(true)}>Report joke</button>}
         </div>}
         <p className="notice" role="status">{notice}</p>
       </section>
-      {LIVE && reporting && joke && (
+      {reporting && joke && (
         <ReportDialog
           jokeId={joke.id}
           onClose={(sent) => {

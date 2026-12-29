@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { REPORT_REASONS, type ReportReason } from "@omj/shared";
-import { api } from "./api.ts";
+import { api, LIVE } from "./api.ts";
+import { sendReport } from "./votes.ts";
 
 const LABELS: Record<ReportReason, string> = {
   offensive: "It's offensive",
   not_family_friendly: "It isn't family-friendly",
-  duplicate: "It's the same as another joke",
-  nonsense: "It doesn't make sense",
-  other: "Something else",
 };
 
 export function ReportDialog({ jokeId, onClose }: { jokeId: number; onClose: (sent: boolean) => void }) {
@@ -21,16 +19,22 @@ export function ReportDialog({ jokeId, onClose }: { jokeId: number; onClose: (se
     return () => element?.close();
   }, []);
 
+  // Closed before it is removed, so that the browser puts the focus back on the button that opened it.
+  const finish = (sent: boolean) => {
+    dialog.current?.close();
+    onClose(sent);
+  };
+
   async function send(event: FormEvent) {
     event.preventDefault();
     if (!reason) return setError("Choose a reason first.");
     setSending(true);
     setError("");
     try {
-      await api.report(jokeId, reason);
-      onClose(true);
+      await (LIVE ? api.report(jokeId, reason) : sendReport(jokeId, reason));
+      finish(true);
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(`Your report wasn't sent. ${(cause as Error).message}`);
       setSending(false);
     }
   }
@@ -41,7 +45,7 @@ export function ReportDialog({ jokeId, onClose }: { jokeId: number; onClose: (se
       aria-labelledby="report-title"
       onCancel={(event) => {
         event.preventDefault();
-        onClose(false);
+        finish(false);
       }}
     >
       <form onSubmit={send}>
@@ -54,7 +58,7 @@ export function ReportDialog({ jokeId, onClose }: { jokeId: number; onClose: (se
         ))}
         <p className="notice" role="alert">{error}</p>
         <div className="controls">
-          <button type="button" className="vote" onClick={() => onClose(false)}>Cancel</button>
+          <button type="button" className="vote" onClick={() => finish(false)}>Cancel</button>
           <button type="submit" className="next" disabled={sending}>Report joke</button>
         </div>
       </form>

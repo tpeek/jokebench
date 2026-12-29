@@ -78,8 +78,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .controls .vote:not([aria-pressed="true"]):not(:disabled):hover { background: var(--raised); }
   .controls .next:not(:disabled):hover { filter: brightness(1.15); }
 }
-.footnote { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.75rem; min-height: 2.75rem; color: var(--soft); font-size: 0.9375rem; }
-.quiet { background: none; border: 0; padding: 0.6rem 0; margin-left: auto; text-decoration: underline; text-underline-offset: 0.2em; }
+.footnote { display: flex; align-items: center; margin-top: 0.75rem; min-height: 2.75rem; color: var(--soft); font-size: 0.9375rem; }
+.quiet { background: none; border: 0; padding: 0.6rem 0; text-decoration: underline; text-underline-offset: 0.2em; }
 .notice { min-height: 1.5em; font-weight: 700; }
 
 h2 { font-size: 1.5rem; line-height: 1.25; font-weight: 800; margin-bottom: 1rem; }

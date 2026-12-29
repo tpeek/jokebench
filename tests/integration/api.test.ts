@@ -104,7 +104,7 @@ describe("reports", () => {
   it("hides a joke after reports from three networks, not from one person", async () => {
     for (let i = 0; i < 5; i++) expect((await post("/api/jokes/1/report", { reason: "offensive" })).status).toBe(201);
     expect((await get("/api/jokes/1")).status).toBe(200);
-    for (const other of ["203.0.113.2", "203.0.113.3"]) { ip = other; await post("/api/jokes/1/report", { reason: "other" }); }
+    for (const other of ["203.0.113.2", "203.0.113.3"]) { ip = other; await post("/api/jokes/1/report", { reason: "offensive" }); }
     expect((await get("/api/jokes/1")).status).toBe(404);
     expect(JSON.stringify(raw.prepare("SELECT * FROM reports").all())).not.toContain("203.0.113");
   });

@@ -54,7 +54,7 @@ export const OUTCOMES = [
 export type Outcome = (typeof OUTCOMES)[number];
 
 export const voteBody = z.object({ value: z.union([z.literal(-1), z.literal(0), z.literal(1)]) });
-export const REPORT_REASONS = ["offensive", "not_family_friendly", "duplicate", "nonsense", "other"] as const;
+export const REPORT_REASONS = ["offensive", "not_family_friendly"] as const;
 export const reportBody = z.object({ reason: z.enum(REPORT_REASONS) });
 export type VoteValue = z.infer<typeof voteBody>["value"];
 export type ReportReason = z.infer<typeof reportBody>["reason"];

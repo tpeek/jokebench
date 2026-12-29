@@ -74,7 +74,9 @@ npm run check        # types, unit and integration tests, build
 npm run test:e2e     # browser tests, desktop and phone, in your installed Chrome
 ```
 
-## Votes
+## Votes and reports
 
-Likes and dislikes go to a small Cloudflare Worker with a D1 database (`apps/votes`). Each is saved with the joke's number and a
+Likes, dislikes and reports go to a small Cloudflare Worker with a D1 database (`apps/votes`). Each is saved with the joke's number and a
 random id made by the visitor's browser. While developing they are saved on your own computer instead.
+
+`npm run reports` lists reported jokes and can hide them. A report never hides a joke by itself.
