@@ -74,11 +74,9 @@ To stop every worker at once, create the file `data/local/STOP`.
 
 ## Publishing
 
-`.github/workflows/pages.yml` checks, builds and deploys the site. For now it only runs when started by hand,
-from the Actions tab. One-time setup
-in the GitHub repository: Settings › Pages › Source: GitHub Actions, then Custom domain:
-`jokes.tylerpeek.com`. Then add a DNS record: `jokes` CNAME `tpeek.github.io`. Add the domain on
-GitHub before creating the DNS record, so nobody else can claim it in between.
+`.github/workflows/pages.yml` checks, builds and deploys the site to GitHub Pages at jokes.tylerpeek.com. It only runs when started
+by hand, from the Actions tab or with `gh workflow run pages.yml`. The domain is set in the repository's Pages settings, and its
+DNS record is `jokes` CNAME `tpeek.github.io`.
 
 ## Checks
 

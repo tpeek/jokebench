@@ -105,6 +105,8 @@ test("a public address shows every page, and the rankings for an unknown one", a
     await expect(page).toHaveTitle("AI Jokes");
     await expect(page.getByRole("banner").getByRole("link")).toHaveText(["AI Jokes", "Rankings", "Jokes", "Top 10", "Statistics"]);
   }
+  const footer = page.getByRole("contentinfo").getByRole("link");
+  expect(await footer.evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href))).toEqual(["https://tylerpeek.com/projects/", "https://github.com/tpeek/jokebench", "https://ko-fi.com/tpeek"]);
   await page.getByRole("link", { name: "Statistics" }).click();
   await expect(page.locator(".hero-figure strong")).toHaveText("4");
   await page.getByRole("link", { name: "Jokes", exact: true }).click();
