@@ -1,4 +1,4 @@
-import type { JokeBench, PublicJoke, RandomResponse, ReportReason, StatsResponse, VoteValue } from "@omj/shared";
+import type { JokeBench, PublicJoke, RandomResponse, ReportReason, StatsResponse, TopResponse, VoteValue } from "@omj/shared";
 import { staticSource } from "./static.ts";
 
 /**
@@ -23,6 +23,7 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
 const live = {
   random: (exclude: number[]) => request<RandomResponse>(`/api/jokes/random${exclude.length ? `?exclude=${exclude.join(",")}` : ""}`),
   joke: (id: number) => request<PublicJoke>(`/api/jokes/${id}`),
+  best: async (): Promise<PublicJoke[]> => (await request<TopResponse>("/api/jokes/top")).jokes.map((joke) => ({ ...joke, myVote: 0 })),
   stats: () => request<StatsResponse>("/api/stats"),
   bench: () => request<JokeBench>("/data/jokebench.json"),
 };

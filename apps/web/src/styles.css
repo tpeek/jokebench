@@ -149,9 +149,17 @@ summary { cursor: pointer; padding-block: 0.6rem; }
 .method li::marker { font-weight: 800; }
 .method p + p { margin-top: 0.75rem; }
 .method .bars, .method .scroll { margin-top: 1.25rem; }
-@media (hover: hover) { .ranking summary:hover { background: var(--raised); } }
+@media (hover: hover) { .ranking summary:hover, .top-jokes a:hover { background: var(--raised); } }
+
+.top-jokes { list-style: none; margin-top: 1.5rem; border-bottom: 1px solid var(--line); }
+.top-jokes li { border-top: 1px solid var(--line); }
+.top-jokes a { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 1rem; padding-block: 1.1rem; text-decoration: none; }
+.top-jokes .place, .top-joke { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem); line-height: 1.35; }
+.top-jokes .place { color: var(--soft); }
+.top-joke { max-width: 42rem; color: var(--joke); font-weight: 700; text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-line; }
 
 @media (max-width: 34rem) {
+  .site-header nav { gap: 1rem; }
   .ranking summary { grid-template-columns: 1.75rem minmax(0, 1fr) 6.5rem 1rem; gap: 0.6rem; }
   .model .tally { display: block; }
   .figures th, .figures td { padding-inline: 0.4rem; }
@@ -163,3 +171,4 @@ summary { cursor: pointer; padding-block: 0.6rem; }
   .controls button { padding-inline: 0.75rem; }
   .bars th { width: 9rem; }
 }
+@media (max-width: 34rem) { .top-jokes a { grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.75rem; } }

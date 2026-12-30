@@ -112,7 +112,7 @@ function Collection({ stats, collection }: { stats: StatsResponse; collection: C
       {ratings && (
         <section className="method">
           <h2>How funny are they?</h2>
-          <p>An AI rater called Jev guessed how people would score {count(ratings.rated)} jokes out of 5. They were picked at random from the first million.</p>
+          <p>An AI rater called Jev guessed how people would score {count(ratings.rated)} jokes out of 5.</p>
           <Bars rows={ratings.steps.map((s) => ({ name: `${s.from.toFixed(1)} to ${(s.from + 0.5).toFixed(1)}`, count: s.count }))} total={ratings.rated} of="of rated jokes" />
           <div className="scroll" tabIndex={0} role="region" aria-label="Average rating by writer">
             <table className="figures">

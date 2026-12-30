@@ -14,7 +14,7 @@ const pagesRoutes: Plugin = {
   closeBundle() {
     if (!existsSync(`${outDir}/index.html`)) return;
     // The other pages get files of their own, so that they are not served as "not found".
-    for (const name of ["404", "jokes", "stats"]) cpSync(`${outDir}/index.html`, `${outDir}/${name}.html`);
+    for (const name of ["404", "jokes", "top", "stats"]) cpSync(`${outDir}/index.html`, `${outDir}/${name}.html`);
   },
 };
 

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import Bench from "./Bench.tsx";
 import { Jokes } from "./Jokes.tsx";
 import { Link, usePath } from "./router.tsx";
+import { Top } from "./Top.tsx";
 
 const Stats = lazy(() => import("./Stats.tsx"));
 
@@ -12,6 +13,7 @@ const Stats = lazy(() => import("./Stats.tsx"));
 const PAGES = [
   { path: "/", name: "Rankings" },
   { path: "/jokes", name: "Jokes" },
+  { path: "/top", name: "Top 10" },
   { path: "/stats", name: "Statistics" },
 ];
 
@@ -30,6 +32,7 @@ function App() {
       </header>
       {current.path === "/" && <Bench />}
       {current.path === "/jokes" && <Jokes path={path} />}
+      {current.path === "/top" && <Top />}
       {current.path === "/stats" && (
         <Suspense fallback={<main className="stats" aria-busy="true" />}>
           <Stats />

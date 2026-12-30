@@ -2,14 +2,16 @@
 // First pass: 25 jokes to a request, four short questions. Second pass: one joke to a request, eight questions.
 // Both use the questions tested in check-rater-packed.ts, with weights fitted to people's ratings.
 // Ratings go to their own database; the jokes are only read. Saves as it goes and carries on when run again.
-// Usage: npx tsx --env-file=.env.local scripts/rate-jokes.ts --jokes 500000 --finalists 20000 --usd 1.5
+// Jokes may be added to the collection between runs, but the ones it held before must not have changed.
+// Usage: npx tsx --env-file=.env.local scripts/rate-jokes.ts --jokes 500000 --finalists 20000 --usd 1.5 [--up-to ID]
+// --jokes counts the ones already rated, --usd covers everything ever spent, --up-to leaves out jokes with a higher number.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { fromRoot } from "../apps/generator/src/setup.ts";
 
-const { values } = parseArgs({ options: { jokes: { type: "string" }, finalists: { type: "string" }, usd: { type: "string" }, database: { type: "string", default: "data/local/bulk.sqlite" }, ratings: { type: "string", default: "data/local/ratings.sqlite" } } });
+const { values } = parseArgs({ options: { jokes: { type: "string" }, finalists: { type: "string" }, usd: { type: "string" }, "up-to": { type: "string" }, database: { type: "string", default: "data/local/bulk.sqlite" }, ratings: { type: "string", default: "data/local/ratings.sqlite" } } });
 const [count, finalists, cap] = [Number(values.jokes), Number(values.finalists), Number(values.usd)];
 if (!(Number.isInteger(count) && count > 0 && Number.isInteger(finalists) && finalists >= 0 && cap > 0 && cap <= 5)) throw new Error("Give --jokes, --finalists and --usd (up to 5).");
 // The introductory price ends on 2027-01-01.
@@ -63,24 +65,33 @@ interface Joke { id: number; text: string }
 const source = new DatabaseSync(fromRoot(values.database), { timeout: 30_000 });
 const all = source.prepare("SELECT id, text FROM jokes WHERE status = 'published' ORDER BY id").all() as unknown as Joke[];
 source.close();
-const hash = createHash("sha256");
-for (const joke of all) hash.update(`${joke.id}\t${joke.text}\n`);
-const fingerprint = hash.digest("hex");
+const fingerprint = (lastId: number) => {
+  const hash = createHash("sha256");
+  for (const joke of all) if (joke.id <= lastId) hash.update(`${joke.id}\t${joke.text}\n`);
+  return hash.digest("hex");
+};
 const db = new DatabaseSync(fromRoot(values.ratings), { timeout: 30_000 });
 db.exec(`PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS short_ratings (joke_id INTEGER PRIMARY KEY, answers TEXT NOT NULL, score REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS full_ratings (joke_id INTEGER PRIMARY KEY, answers TEXT NOT NULL, score REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, usd REAL NOT NULL);`);
-db.prepare("INSERT OR IGNORE INTO meta VALUES ('jokes', ?)").run(fingerprint);
-if (db.prepare("SELECT value FROM meta WHERE name = 'jokes'").get()!.value !== fingerprint) throw new Error("These ratings are for a different collection of jokes. Use another --ratings file.");
+// Which jokes the ratings are for, and the highest number the collection had then.
+const known = new Map((db.prepare("SELECT name, value FROM meta").all() as { name: string; value: string }[]).map((r) => [r.name, r.value]));
+const lastId = all.at(-1)?.id ?? 0;
+if (known.has("jokes") && known.get("jokes") !== fingerprint(Number(known.get("last_id") ?? lastId))) throw new Error("These ratings are for a different collection of jokes. Use another --ratings file.");
+db.exec("BEGIN IMMEDIATE");
+for (const [name, value] of [["jokes", fingerprint(lastId)], ["last_id", String(lastId)]] as const) db.prepare("INSERT OR REPLACE INTO meta VALUES (?, ?)").run(name, value);
+db.exec("COMMIT");
 /** A well-mixed number from an id, so "the first 500,000" is a random half and stays the same on every run. */
 const mixed = (id: number) => {
   let h = Math.imul(id ^ (id >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return (h ^ (h >>> 16)) >>> 0;
 };
-const sample = all.map((joke) => ({ joke, at: mixed(joke.id) })).sort((a, b) => a.at - b.at || a.joke.id - b.joke.id).slice(0, count).map((x) => x.joke);
+const upTo = values["up-to"] === undefined ? Infinity : Number(values["up-to"]);
+if (!(upTo > 0)) throw new Error("--up-to must be a joke's number.");
+const sample = all.filter((joke) => joke.id <= upTo).map((joke) => ({ joke, at: mixed(joke.id) })).sort((a, b) => a.at - b.at || a.joke.id - b.joke.id).slice(0, count).map((x) => x.joke);
 
 // ---- Jev ----
 let spent = db.prepare("SELECT COALESCE(SUM(usd), 0) AS n FROM spend").get()!.n as number;

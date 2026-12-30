@@ -103,7 +103,7 @@ test("a public address shows every page, and the rankings for an unknown one", a
     await page.goto(`http://jokes.test${path}`);
     await expect(page.getByRole("heading", { name: "Which AI writes the best original jokes? V1" })).toBeVisible();
     await expect(page).toHaveTitle("AI Jokes");
-    await expect(page.getByRole("banner").getByRole("link")).toHaveText(["AI Jokes", "Rankings", "Jokes", "Statistics"]);
+    await expect(page.getByRole("banner").getByRole("link")).toHaveText(["AI Jokes", "Rankings", "Jokes", "Top 10", "Statistics"]);
   }
   await page.getByRole("link", { name: "Statistics" }).click();
   await expect(page.locator(".hero-figure strong")).toHaveText("4");
@@ -153,6 +153,32 @@ test("the home page ranks the models and opens a model's jokes", async ({ page, 
   await expect(joke(page)).toBeVisible();
 });
 
+test("the top 10 lists the ten best jokes in order, and each opens on its own", async ({ page }) => {
+  await page.route("**/data/best.json", (route) => route.fulfill({ json: [[4, "Fixture joke three."], ...Array.from({ length: 11 }, (_, i) => [100 + i, `Best joke ${i + 2}.`])] }));
+  await page.goto("/top");
+  await expect(page.getByRole("heading", { name: "Top 10 jokes" })).toBeVisible();
+  await expect(page).toHaveTitle("Top 10 | AI Jokes");
+  await expect(page.getByRole("link", { name: "Top 10" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".top-joke")).toHaveText(["Fixture joke three.", ...Array.from({ length: 9 }, (_, i) => `Best joke ${i + 2}.`)]);
+  await page.getByRole("link", { name: "Fixture joke three." }).click();
+  await expect(page).toHaveURL(/\/j\/4$/);
+  await expect(joke(page)).toHaveText("Fixture joke three.");
+  await page.goBack();
+  await expect(page.locator(".top-joke")).toHaveCount(10);
+});
+
+test("the top 10 says so when it is empty or cannot be loaded", async ({ page }) => {
+  await page.route("**/data/best.json", (route) => route.abort());
+  await page.goto("/top");
+  await expect(page.getByText("Can't load this right now")).toBeVisible();
+  await page.unroute("**/data/best.json");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".top-joke")).toHaveText(["Fixture joke three."]);
+  await page.route("**/data/best.json", (route) => route.fulfill({ json: [] }));
+  await page.reload();
+  await expect(page.getByText("No jokes have been ranked yet.")).toBeVisible();
+});
+
 test("the rankings say so when it cannot be loaded", async ({ page }) => {
   await page.route("**/data/jokebench.json", (route) => route.abort());
   await page.goto("/");
@@ -179,6 +205,9 @@ test("fits a phone screen without sideways scrolling", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "The top 2" })).toBeVisible();
   await page.getByText("Show all 1").click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/top");
+  await expect(page.locator(".top-joke")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.goto("/stats");
   await expect(page.getByRole("heading", { name: "Statistics" })).toBeVisible();
