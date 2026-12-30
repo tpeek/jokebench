@@ -124,7 +124,7 @@ if (!(eachUsd > 0 && eachUsd <= 2)) throw new Error("--each-usd must be between 
 const MODEL_CAP = Math.max(0.25, eachUsd); // For a model that thinks far more than estimated.
 const MAX_TOKENS = 20_000; // 6,000 once cut off four models that think at length.
 let reserved = 0;
-const SPECIAL = /guard|embed|rerank|image|audio|tts|ocr|router|auto|morph|relace|search|deep-research|coder|codestral|codex|code$|code-|translate|scaledown|typesafe|perplexity|vision|-vl|transcribe|realtime|computer|robotics|cyber|legal|voxtral|pixtral|ui-tars|schematron|hy-mt|switchyard|customtools|multi-agent|omni|glm-.*v|perceptron|glimpse|savant|chat-latest|^juice\/|openai\/.*-pro$/;
+const SPECIAL = /guard|embed|rerank|image|audio|tts|ocr|router|auto|morph|relace|search|deep-research|coder|codestral|codex|code$|code-|translate|scaledown|typesafe|perplexity|vision|-vl|transcribe|realtime|computer|robotics|cyber|legal|voxtral|pixtral|ui-tars|schematron|hy-mt|switchyard|customtools|multi-agent|omni|glm-.*v|perceptron|glimpse|chat-latest|^juice\/|openai\/.*-pro$/;
 const onPlans = new Set([...CLAUDE.map((m) => `anthropic/${m.replace(/-(\d)-(\d)$/, "-$1.$2")}`), ...CHATGPT.map((m) => `openai/${m}`)]);
 const doneFree = new Set((db.prepare("SELECT model FROM calls WHERE model LIKE 'openrouter/%:free' GROUP BY model HAVING COUNT(*) >= 10").all() as { model: string }[]).map((r) => r.model.slice(11, -5)));
 const paidModels = listed.map((m) => ({ ...m, usdIn: Number(m.pricing.prompt), usdOut: Number(m.pricing.completion) })).filter((m) =>
